@@ -15,6 +15,7 @@ const DEFAULT_ALLOWED_HOSTS = [
   'hianime.nz',
   'zenime.site',
   'megaplay.buzz',
+  'archive.org',
 ];
 
 function cors(extra = {}) {

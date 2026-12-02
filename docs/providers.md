@@ -104,3 +104,15 @@ network requests until its manifest is updated to declare them.
 No third-party provider is considered verified merely because its manifest
 installs. Validate its source, permissions, output shape, and rights to the
 content it exposes before using it in the NepoFlix catalogue or player.
+
+## First-party Internet Archive provider
+
+The repository root includes a sample provider repository manifest. To add it in NepoFlix, use the GitHub branch URL:
+
+`https://github.com/Sandipeyy/NepoFlix/tree/nepoflix-updates`
+
+The provider searches Internet Archive movie records whose uploader-supplied `licenseurl` contains `publicdomain`, and offers a Prelinger collection filter. It reads item metadata and selects an available MP4 derivative for playback.
+
+**Rights warning:** Internet Archive states that it cannot guarantee the accuracy of uploader-provided licence information. The provider displays the item page and licence URL, and playback is restricted to records marked with a Public Domain Mark, CC0, or the older public-domain licence URL pattern. This is a conservative metadata filter, not independent legal verification. Check the source item and applicable law before relying on a rights claim. The provider does not grant redistribution rights or make copyrighted material public domain.
+
+The provider requests only `archive.org`. The proxy deployment allowlists this host by default. Internet Archive video files may redirect to Archive subdomains; the proxy host validator permits subdomains of the configured `archive.org` entry.

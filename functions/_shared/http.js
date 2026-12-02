@@ -1,4 +1,4 @@
-const DEFAULT_ALLOWED_HOSTS = ['hianime.nz', 'zenime.site', 'megaplay.buzz'];
+const DEFAULT_ALLOWED_HOSTS = ['hianime.nz', 'zenime.site', 'megaplay.buzz', 'archive.org'];
 
 export function getAllowedHosts(env) {
   const configured = String(env?.MEDIA_PROXY_ALLOWED_HOSTS || '').split(',')

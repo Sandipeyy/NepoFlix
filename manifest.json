@@ -1,0 +1,14 @@
+[
+  {
+    "display_name": "Internet Archive — Public Domain",
+    "value": "internet-archive",
+    "version": "1.0.0",
+    "icon": "https://archive.org/images/glogo.png",
+    "type": "global",
+    "disabled": false,
+    "path": "providers/internet-archive/dist/internet-archive",
+    "permissions": {
+      "hosts": ["archive.org"]
+    }
+  }
+]
