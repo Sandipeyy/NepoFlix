@@ -185,7 +185,7 @@ export default async function handler(req) {
     return json({ error: 'invalid_request' }, 400);
   }
 
-  if (payload.method && payload.method.toUpperCase() !== 'GET') {
+  if (payload.method !== undefined && (typeof payload.method !== 'string' || payload.method.toUpperCase() !== 'GET')) {
     return json({ error: 'upstream_method_not_allowed' }, 400);
   }
 
@@ -197,6 +197,9 @@ export default async function handler(req) {
   let headers;
 
   try {
+    if (typeof payload.url !== 'string' || !payload.url.trim()) {
+      throw new Error('A target URL is required');
+    }
     target = validateTarget(payload.url, getAllowedHosts());
     headers = buildHeaders(payload.headers);
   } catch (error) {
