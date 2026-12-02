@@ -33,7 +33,7 @@ def extract_quality_tags(title):
     return cleaned_title, found_tags
 
 def get_vega_downloads(tmdbid):
-    tmdb_url = f"https://api.themoviedb.org/3/movie/{tmdbid}?api_key={os.environ["TMDB_API_KEY"]}"
+    tmdb_url = f"https://api.themoviedb.org/3/movie/{tmdbid}?api_key={os.environ['TMDB_API_KEY']}"
     tmdb_response = requests.get(tmdb_url)
     tmdb_data = tmdb_response.json()
 
