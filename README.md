@@ -49,6 +49,12 @@ If the main domain is unavailable, visit:
 
 ---
 
+## ☁️ Deployment
+
+Cloudflare Pages deployment instructions: [docs/cloudflare-deployment.md](docs/cloudflare-deployment.md). The project keeps its existing Vercel handlers while adding Cloudflare Pages Functions.
+
+---
+
 ## 🤝 Contributing
 We welcome all contributions!  
 - 🐛 Report bugs  

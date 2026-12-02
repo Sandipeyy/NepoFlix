@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/m3u8proxy/*"
+  ],
+  "exclude": []
+}
