@@ -4,7 +4,7 @@ import MobileDetect from 'mobile-detect';
 import config from './config.json';
 import { supabase } from './supabaseClient';
 
-const { tmdbApiKey, tmdbBaseUrl, tmdbImageBaseUrl } = config;
+const { tmdbImageBaseUrl } = config;
 
 /* =========================================================================
    AUTH (lazy, no app-wide context needed)
@@ -56,12 +56,18 @@ migrateLocalStorageData();
 /* =========================================================================
    TMDB HELPERS
    ========================================================================= */
-export const fetchTmdb = async (route) => {
-  const url = `${tmdbBaseUrl}${route}`;
+export const fetchTmdb = async (route, options = {}) => {
+  const url = new URL('/api/tmdb', window.location.origin);
+  url.searchParams.set('path', route);
+
   const res = await fetch(url, {
-    headers: { Authorization: tmdbApiKey, 'Content-Type': 'application/json' },
+    signal: options.signal,
   });
-  if (!res.ok) throw new Error(`TMDB ${res.status}`);
+
+  if (!res.ok) {
+    throw new Error(`TMDB ${res.status}`);
+  }
+
   return res.json();
 };
 
