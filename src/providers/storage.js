@@ -104,4 +104,24 @@ export const providerStorage = {
   async removeProviderValue(key) {
     await withStore(DATA_STORE, 'readwrite', store => store.delete(key));
   },
+
+  async listProviderKeys(prefix) {
+    const keys = await withStore(DATA_STORE, 'readonly', store => store.getAllKeys());
+    return keys
+      .map(String)
+      .filter(key => key.startsWith(prefix))
+      .map(key => key.slice(prefix.length));
+  },
+
+  async clearProviderValues(prefix) {
+    await withStore(DATA_STORE, 'readwrite', store => {
+      const request = store.getAllKeys();
+      request.onsuccess = () => {
+        for (const key of request.result) {
+          if (String(key).startsWith(prefix)) store.delete(key);
+        }
+      };
+      return request;
+    });
+  },
 };

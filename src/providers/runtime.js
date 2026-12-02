@@ -29,6 +29,8 @@ const BOOTSTRAP = `
       get: (key) => callHost('storage.get', { key }),
       set: (key, value) => callHost('storage.set', { key, value }),
       remove: (key) => callHost('storage.remove', { key }),
+      keys: () => callHost('storage.keys', {}),
+      clear: () => callHost('storage.clear', {}),
     }),
     log: (level, message) => {
       parent.postMessage({ channel: CHANNEL, type: 'log', level: String(level).slice(0, 12), message: String(message).slice(0, 500) }, '*');
@@ -55,7 +57,11 @@ const BOOTSTRAP = `
     try {
       const modules = {};
       for (const [name, source] of Object.entries(message.modules)) {
-        const blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        const isCommonJs = /\b(?:module\.exports|exports\s*\.)/.test(source) && !/^\s*(?:export\s|import\s)/m.test(source);
+        const moduleSource = isCommonJs
+          ? `const module = { exports: {} }; const exports = module.exports; (function (module, exports) { ${source}\n})(module, exports); export default module.exports;`
+          : source;
+        const blobUrl = URL.createObjectURL(new Blob([moduleSource], { type: 'text/javascript' }));
         urls.push(blobUrl);
         modules[name] = await import(blobUrl);
       }
@@ -63,10 +69,50 @@ const BOOTSTRAP = `
       const module = modules[message.module];
       if (!module) throw new Error('Provider module is not installed.');
       const exported = module.default && typeof module.default === 'object' ? module.default : module;
+
+      if (message.method === '__catalog') {
+        const catalog = Array.isArray(exported.catalog) ? exported.catalog : Array.isArray(module.catalog) ? module.catalog : [];
+        const genres = Array.isArray(exported.genres) ? exported.genres : Array.isArray(module.genres) ? module.genres : [];
+        parent.postMessage({ channel: CHANNEL, type: 'result', value: { catalog, genres } }, '*');
+        return;
+      }
+
       const fn = exported[message.method] || module[message.method];
       if (typeof fn !== 'function') throw new Error('Provider does not implement this operation.');
 
+      const providerContext = Object.freeze({
+        request: api.request,
+        storage: api.storage,
+        log: api.log,
+        commonHeaders: Object.freeze({
+          Accept: 'application/json, text/html, */*',
+        }),
+        openWebView: async () => {
+          throw new Error('Interactive provider web views are not supported in NepoFlix.');
+        },
+        kvStore: Object.freeze({
+          get: api.storage.get,
+          set: api.storage.set,
+          delete: api.storage.remove,
+          keys: api.storage.keys,
+          clear: api.storage.clear,
+        }),
+        axios: Object.freeze({
+          get: async (url, config = {}) => {
+            const response = await api.request(url, { method: 'GET', headers: config.headers || {} });
+            let data = response.text;
+            if (/json/i.test(response.contentType || '')) {
+              try { data = JSON.parse(response.text); } catch { /* Keep the original response text. */ }
+            }
+            return { data, status: response.status, headers: {} };
+          },
+        }),
+      });
+
       const args = Array.isArray(message.args) ? message.args : [message.args];
+      if (args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) {
+        args[0] = { ...args[0], providerContext };
+      }
       const result = await fn(...args, api);
       parent.postMessage({ channel: CHANNEL, type: 'result', value: result }, '*');
     } catch (error) {
@@ -217,7 +263,7 @@ export const providerRuntime = {
     if (!['catalog', 'posts', 'meta', 'stream', 'episodes', 'settings'].includes(moduleName)) {
       throw new Error('Unknown provider module.');
     }
-    if (typeof method !== 'string' || !/^[a-zA-Z][a-zA-Z0-9]{0,39}$/.test(method)) {
+    if (typeof method !== 'string' || (method !== '__catalog' && !/^[a-zA-Z][a-zA-Z0-9]{0,39}$/.test(method))) {
       throw new Error('Invalid provider operation.');
     }
 
@@ -286,6 +332,11 @@ export const providerRuntime = {
               const key = validateStorageKey(message.payload?.key);
               await providerStorage.removeProviderValue(`${author}:${providerValue}:${key}`);
               value = true;
+            } else if (message.method === 'storage.keys') {
+              value = await providerStorage.listProviderKeys(`${author}:${providerValue}:`);
+            } else if (message.method === 'storage.clear') {
+              await providerStorage.clearProviderValues(`${author}:${providerValue}:`);
+              value = true;
             } else {
               throw new Error('Provider requested an unsupported host operation.');
             }
@@ -328,5 +379,36 @@ export const providerRuntime = {
       clearTimeout(timer);
       iframe.remove();
     }
+  },
+
+  async getCatalog(author, providerValue) {
+    const result = await this.execute(author, providerValue, 'catalog', '__catalog');
+    if (!result || !Array.isArray(result.catalog)) {
+      throw new Error('Provider catalog module returned an invalid catalogue.');
+    }
+    return {
+      catalog: result.catalog,
+      genres: Array.isArray(result.genres) ? result.genres : [],
+    };
+  },
+
+  getPosts(author, providerValue, input) {
+    return this.execute(author, providerValue, 'posts', 'getPosts', [input]);
+  },
+
+  getSearchPosts(author, providerValue, input) {
+    return this.execute(author, providerValue, 'posts', 'getSearchPosts', [input]);
+  },
+
+  getMeta(author, providerValue, input) {
+    return this.execute(author, providerValue, 'meta', 'getMeta', [input]);
+  },
+
+  getStream(author, providerValue, input) {
+    return this.execute(author, providerValue, 'stream', 'getStream', [input]);
+  },
+
+  getEpisodes(author, providerValue, input) {
+    return this.execute(author, providerValue, 'episodes', 'getEpisodes', [input]);
   },
 };

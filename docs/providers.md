@@ -70,3 +70,37 @@ The iframe is a browser sandbox, not a QuickJS/WASM virtual machine. It substant
 ## Current scope
 
 Repository management, manifest validation, install/update/enable/disable/remove, IndexedDB module storage and the isolated execution bridge are implemented. Provider execution does not automatically make any provider a verified content source: each provider still needs compatibility, playback, and source-legitimacy testing before being selected for production use.
+
+
+## Vega provider compatibility
+
+NepoFlix supports a deliberately limited subset of the Vega provider module layout.
+
+| Vega module | NepoFlix entry point | Status |
+| --- | --- | --- |
+| `catalog.js` | `providerRuntime.getCatalog()` | Static `catalog` and optional `genres` exports |
+| `posts.js` | `getPosts()`, `getSearchPosts()` | Object argument with `providerContext` |
+| `meta.js` | `getMeta()` | Object argument with `providerContext` |
+| `stream.js` | `getStream()` | Object argument with `providerContext` |
+| `episodes.js` | `getEpisodes()` | Optional; object argument with `providerContext` |
+
+The sandbox can load the CommonJS output format produced by the official Vega template's build script. It exposes `providerContext.request`, `providerContext.storage`,
+`providerContext.log`, and a small GET-only `providerContext.axios.get`
+compatibility helper. The Axios helper returns `{ data, status, headers }`;
+JSON responses are parsed when the upstream content type identifies JSON.
+
+This is not full Vega compatibility. Cheerio, interactive `openWebView`, full Axios semantics (interceptors, POST, etc.),
+POST requests, relative imports, and provider-specific native dependencies
+are not implemented. Providers that depend on those features must be ported
+or bundled with a compatible, reviewed implementation before installation.
+The catalogue bridge returns only serializable `catalog` and `genres` data.
+
+Vega's published provider template documents the module names and exported
+function signatures, but it does not define NepoFlix's host-permission
+extension. NepoFlix therefore still requires declared and explicitly approved
+HTTPS hosts. A provider that does not declare its required hosts cannot make
+network requests until its manifest is updated to declare them.
+
+No third-party provider is considered verified merely because its manifest
+installs. Validate its source, permissions, output shape, and rights to the
+content it exposes before using it in the NepoFlix catalogue or player.
