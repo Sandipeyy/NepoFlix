@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Trash2,
   Unplug,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { providerManager } from '../providers/index.js';
