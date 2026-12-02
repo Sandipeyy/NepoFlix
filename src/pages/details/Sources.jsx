@@ -5,6 +5,11 @@ export function getSource(source, type, id, season=0, episode=0) {
         ? `/e/fox/${id}`
         : `/e/fox/${id}/${season}/${episode}`;
     
+    case 'Vidly':
+      return type === 'movie'
+        ? `https://vidly.pro/movie/${id}?theme=slate&autoplay=0`
+        : `https://vidly.pro/tv/${id}/${season}/${episode}?theme=slate&autoplay=0`;
+    
     case 'VidLink':
       return type === 'movie'
         ? `https://vidlink.pro/movie/${id}?primaryColor=FFFFFF&secondaryColor=2392EE&title=true&poster=false&autoplay=false`
