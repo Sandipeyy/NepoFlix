@@ -1,55 +1,159 @@
 // api/proxy.js
 export const config = { runtime: 'edge' };
 
-/**
- * Point this to YOUR upstream for the generic proxy.
- * If you were previously rewriting /proxy → https://a.quickwatch.co,
- * keep that here. Otherwise, set it to your own backend host.
- */
-const UPSTREAM = 'https://a.quickwatch.co';
-
-const HOP_BY_HOP = new Set([
-  'connection','keep-alive','proxy-authenticate','proxy-authorization',
-  'te','trailer','transfer-encoding','upgrade','host'
+const MAX_REQUEST_BYTES = 64 * 1024;
+const MAX_REDIRECTS = 3;
+const ALLOWED_HEADERS = new Set([
+  'accept',
+  'content-type',
+  'origin',
+  'referer',
+  'user-agent',
 ]);
+
+const DEFAULT_ALLOWED_HOSTS = [
+  'hianime.nz',
+  'zenime.site',
+  'megaplay.buzz',
+];
 
 function cors(extra = {}) {
   return {
     'access-control-allow-origin': '*',
-    'access-control-allow-methods': 'GET,HEAD,OPTIONS',
-    'access-control-allow-headers': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'Content-Type',
     'access-control-max-age': '86400',
     ...extra,
   };
 }
 
-function buildForwardHeaders(req, headersParam) {
-  const out = new Headers();
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: cors({
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    }),
+  });
+}
 
-  // copy incoming headers (minus hop-by-hop)
-  for (const [k, v] of req.headers.entries()) {
-    const lower = k.toLowerCase();
-    if (!HOP_BY_HOP.has(lower)) out.set(lower, v);
+function getAllowedHosts() {
+  const configured = (process.env.MEDIA_PROXY_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean);
+
+  return [...new Set([...DEFAULT_ALLOWED_HOSTS, ...configured])];
+}
+
+function isPrivateIpv4(hostname) {
+  const parts = hostname.split('.');
+  if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part))) {
+    return false;
   }
 
-  // sensible defaults
-  if (!out.has('user-agent')) out.set('user-agent', 'Mozilla/5.0');
-  if (!out.has('accept')) out.set('accept', '*/*');
+  const octets = parts.map(Number);
+  if (octets.some((part) => part > 255)) return true;
 
-  // keep Origin/Referer if present (some upstreams require them)
-  if (!out.has('origin') && req.headers.get('origin')) out.set('origin', req.headers.get('origin'));
-  if (!out.has('referer') && req.headers.get('referer')) out.set('referer', req.headers.get('referer'));
+  const [a, b] = octets;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    a >= 224
+  );
+}
 
-  // allow overrides via ?headers={}
-  if (headersParam) {
-    try {
-      const obj = JSON.parse(headersParam);
-      for (const [k, v] of Object.entries(obj)) out.set(k.toLowerCase(), String(v));
-    } catch {
-      // ignore bad JSON
+function validateTarget(value, allowedHosts) {
+  let target;
+
+  try {
+    target = new URL(value);
+  } catch {
+    throw new Error('Invalid target URL');
+  }
+
+  const hostname = target.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const isAllowedHost = allowedHosts.some(
+    (host) => hostname === host || hostname.endsWith(`.${host}`)
+  );
+
+  if (target.protocol !== 'https:' && target.protocol !== 'http:') {
+    throw new Error('Only HTTP and HTTPS targets are supported');
+  }
+
+  if (
+    !isAllowedHost ||
+    target.username ||
+    target.password ||
+    !hostname ||
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal') ||
+    hostname === 'metadata.google.internal' ||
+    hostname.includes(':') ||
+    isPrivateIpv4(hostname)
+  ) {
+    throw new Error('Target host is not in the media proxy allowlist');
+  }
+
+  if (target.port && target.port !== '80' && target.port !== '443') {
+    throw new Error('Non-standard target ports are not supported');
+  }
+
+  target.hash = '';
+  return target;
+}
+
+function buildHeaders(input) {
+  if (input === undefined) return new Headers({ Accept: '*/*' });
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('Invalid upstream headers');
+  }
+
+  const headers = new Headers({ Accept: '*/*' });
+
+  for (const [name, value] of Object.entries(input)) {
+    const key = name.toLowerCase();
+    if (!ALLOWED_HEADERS.has(key) || typeof value !== 'string' || value.length > 2048) {
+      throw new Error('Unsupported upstream header');
     }
+    headers.set(key, value);
   }
-  return out;
+
+  if (!headers.has('user-agent')) headers.set('user-agent', 'Mozilla/5.0');
+  return headers;
+}
+
+async function fetchAllowedTarget(initialTarget, headers) {
+  let target = initialTarget;
+  const allowedHosts = getAllowedHosts();
+
+  for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
+    const upstream = await fetch(target.href, {
+      method: 'GET',
+      headers,
+      redirect: 'manual',
+    });
+
+    if (![301, 302, 303, 307, 308].includes(upstream.status)) {
+      return upstream;
+    }
+
+    const location = upstream.headers.get('location');
+    if (!location || redirectCount === MAX_REDIRECTS) {
+      return upstream;
+    }
+
+    target = validateTarget(new URL(location, target).href, allowedHosts);
+  }
+
+  throw new Error('Too many upstream redirects');
 }
 
 export default async function handler(req) {
@@ -57,46 +161,65 @@ export default async function handler(req) {
     return new Response(null, { status: 204, headers: cors() });
   }
 
-  const inUrl = new URL(req.url);
-  const debug = inUrl.searchParams.get('__debug') === '1';
-  const headersParam = inUrl.searchParams.get('headers');
+  if (req.method !== 'POST') {
+    return json({ error: 'method_not_allowed' }, 405);
+  }
 
-  // preserve original subpath after /proxy (e.g. /proxy/some/path?qs=1)
-  const upstreamPath = inUrl.pathname.replace(/^\/proxy/, '') || '/';
-  const dest = new URL(UPSTREAM + upstreamPath + inUrl.search);
+  const contentLength = Number(req.headers.get('content-length') || 0);
+  if (contentLength > MAX_REQUEST_BYTES) {
+    return json({ error: 'request_too_large' }, 413);
+  }
 
-  const forwardHeaders = buildForwardHeaders(req, headersParam);
+  let payload;
+  try {
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) {
+      return json({ error: 'request_too_large' }, 413);
+    }
+    payload = JSON.parse(rawBody);
+  } catch {
+    return json({ error: 'invalid_json' }, 400);
+  }
 
-  if (debug) {
-    const preview = {
-      dest: dest.toString(),
-      method: 'GET',
-      headers: [...forwardHeaders.entries()].filter(([k]) => k !== 'authorization'),
-    };
-    return new Response(JSON.stringify(preview, null, 2), {
-      status: 200,
-      headers: { ...cors(), 'content-type': 'application/json' }
-    });
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return json({ error: 'invalid_request' }, 400);
+  }
+
+  if (payload.method && payload.method.toUpperCase() !== 'GET') {
+    return json({ error: 'upstream_method_not_allowed' }, 400);
+  }
+
+  if (payload.cf) {
+    return json({ error: 'cloudflare_scraping_mode_not_supported' }, 400);
+  }
+
+  let target;
+  let headers;
+
+  try {
+    target = validateTarget(payload.url, getAllowedHosts());
+    headers = buildHeaders(payload.headers);
+  } catch (error) {
+    return json({ error: error.message || 'invalid_request' }, 400);
   }
 
   try {
-    const upstream = await fetch(dest.toString(), {
-      method: 'GET',
-      headers: forwardHeaders,
-      redirect: 'follow',
+    const upstream = await fetchAllowedTarget(target, headers);
+    const responseHeaders = cors({
+      'cache-control': 'no-store',
+      'content-type': upstream.headers.get('content-type') || 'application/octet-stream',
     });
 
-    // pass through upstream headers + CORS, keep upstream status
-    const h = new Headers(upstream.headers);
-    const c = cors();
-    for (const k in c) h.set(k, c[k]);
+    for (const name of ['content-length', 'content-range', 'accept-ranges', 'last-modified']) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders[name] = value;
+    }
 
-    return new Response(upstream.body, { status: upstream.status, headers: h });
-  } catch (err) {
-    const body = { error: 'fetch_failed', message: String(err), dest: dest.toString() };
-    return new Response(JSON.stringify(body), {
-      status: 502,
-      headers: { ...cors(), 'content-type': 'application/json' }
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: responseHeaders,
     });
+  } catch {
+    return json({ error: 'upstream_request_failed' }, 502);
   }
 }
