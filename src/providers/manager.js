@@ -38,9 +38,10 @@ async function fetchText(url, limit, allowMissing = false) {
       throw new Error(`Request failed (${response.status}) while downloading provider files.`);
     }
 
+    const requestedUrl = new URL(url);
     const finalUrl = new URL(response.url || url);
-    if (finalUrl.protocol !== 'https:') {
-      throw new Error('Provider requests must remain on HTTPS.');
+    if (finalUrl.protocol !== 'https:' || finalUrl.origin !== requestedUrl.origin) {
+      throw new Error('Provider files must remain on their original HTTPS host.');
     }
 
     const declaredLength = Number(response.headers.get('content-length') || 0);
@@ -171,6 +172,10 @@ export const providerManager = {
     installed.push({ ...provider, installedAt: Date.now(), enabled: true, availableVersion: provider.version, updateAvailable: false });
     providerStorage.saveState({ ...state, installed });
     return installed[installed.length - 1];
+  },
+
+  async updateProvider(author, value) {
+    return this.installProvider(author, value);
   },
 
   async getInstalledModules(author, value) {

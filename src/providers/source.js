@@ -1,5 +1,4 @@
 const DEFAULT_BRANCH = 'main';
-const DEFAULT_REPOSITORY = 'vega-providers';
 
 function parseHttpsUrl(value) {
   let url;
@@ -46,7 +45,7 @@ function githubSource(url) {
   }
 
   return {
-    author: owner,
+    author: `${owner}/${repository}@${branch}`,
     url: `https://raw.githubusercontent.com/${owner}/${repository}/refs/heads/${branch}`,
     manifestUrl: null,
   };
@@ -73,7 +72,7 @@ export function createProviderSource(input) {
       branch = parts.slice(4).map(decodeURIComponent).join('/');
     }
     return {
-      author: owner,
+      author: `${owner}/${repository}@${branch}`,
       url: `https://raw.githubusercontent.com/${owner}/${repository}/refs/heads/${branch}`,
       manifestUrl: null,
     };
