@@ -7,6 +7,7 @@ import {
   Tv,
   Film,
   Cat,
+  Puzzle,
   MoreHorizontal,
   FilterIcon,
   LogIn,
@@ -25,6 +26,7 @@ const navItems = [
   { to: '/tv', label: 'TV Shows', icon: Tv, type: 'nav' },
   { to: '/filter', label: 'Filter', icon: FilterIcon, type: 'nav' },
   { to: '/anime', label: 'Anime', icon: Cat, type: 'nav' },
+  { to: '/extensions', label: 'Extensions', icon: Puzzle, type: 'nav' },
 ];
 
 const headerIcons = [
