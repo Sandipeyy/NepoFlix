@@ -98,7 +98,7 @@ function createSandboxDocument() {
     "base-uri 'none'",
   ].join('; ');
 
-  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${csp}"></head><body><script>${BOOTSTRAP.replace(/<\\/script/gi, '<\\\\/script')}</script></body></html>`;
+  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${csp}"></head><body><script>${BOOTSTRAP}</script></body></html>`;
 }
 
 function matchesHost(host, permission) {
