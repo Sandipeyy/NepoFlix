@@ -32,6 +32,7 @@ const Watch = ({ isOpen, onClose, onUpdateUrl, mediaType, tmdbId, season = 1, ep
   
   const sources = [
     'Resident',
+    'Vidly',
     'Videasy',
     'VidLink',
     'VidFast',
@@ -46,8 +47,8 @@ const Watch = ({ isOpen, onClose, onUpdateUrl, mediaType, tmdbId, season = 1, ep
 
   // For sandbox rules
   const getIframeSandbox = () => {
-    if (currentSource === "Videasy") {
-      // 🚫 Videasy does not support sandbox, disable it
+    if (currentSource === "Videasy" || currentSource === "Vidly") {
+      // These hosted players need their own iframe permissions.
       return null;
     }
     return "allow-same-origin allow-scripts allow-forms allow-presentation";
