@@ -1,3 +1,4 @@
+import os
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import quote_plus
@@ -32,7 +33,7 @@ def extract_quality_tags(title):
     return cleaned_title, found_tags
 
 def get_vega_downloads(tmdbid):
-    tmdb_url = f"https://api.themoviedb.org/3/movie/{tmdbid}?api_key=8265bd1679663a7ea12ac168da84d2e8"
+    tmdb_url = f"https://api.themoviedb.org/3/movie/{tmdbid}?api_key={os.environ["TMDB_API_KEY"]}"
     tmdb_response = requests.get(tmdb_url)
     tmdb_data = tmdb_response.json()
 
