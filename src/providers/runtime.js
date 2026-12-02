@@ -122,7 +122,7 @@ function validateProviderRequest(urlValue, options, provider) {
   }
 
   const host = url.hostname.toLowerCase();
-  const permissions = provider.permissions?.hosts || [];
+  const permissions = provider.approvedHosts || [];
   if (!permissions.some(permission => matchesHost(host, permission))) {
     throw new Error(`Provider has not been granted access to ${host}.`);
   }
@@ -213,7 +213,7 @@ function validateStorageKey(value) {
 }
 
 export const providerRuntime = {
-  async execute(author, value, moduleName, method, args = []) {
+  async execute(author, providerValue, moduleName, method, args = []) {
     if (!['catalog', 'posts', 'meta', 'stream', 'episodes', 'settings'].includes(moduleName)) {
       throw new Error('Unknown provider module.');
     }
@@ -221,10 +221,10 @@ export const providerRuntime = {
       throw new Error('Invalid provider operation.');
     }
 
-    const provider = providerManager.getInstalledProvider(author, value);
+    const provider = providerManager.getInstalledProvider(author, providerValue);
     if (!provider || !provider.enabled) throw new Error('Provider is not installed or is disabled.');
 
-    const modules = await providerManager.getInstalledModules(author, value);
+    const modules = await providerManager.getInstalledModules(author, providerValue);
     if (!modules || !modules[moduleName]) throw new Error('Provider module is not installed.');
     serializeSize(args, MAX_ARGUMENT_BYTES, 'Provider arguments');
 
@@ -275,16 +275,16 @@ export const providerRuntime = {
               value = await requestThroughProxy(message.payload || {}, provider);
             } else if (message.method === 'storage.get') {
               const key = validateStorageKey(message.payload?.key);
-              value = await providerStorage.getProviderValue(`${author}:${value}:${key}`);
+              value = await providerStorage.getProviderValue(`${author}:${providerValue}:${key}`);
             } else if (message.method === 'storage.set') {
               const key = validateStorageKey(message.payload?.key);
               const data = message.payload?.value;
               serializeSize(data, MAX_STORAGE_VALUE_BYTES, 'Provider storage value');
-              await providerStorage.setProviderValue(`${author}:${value}:${key}`, data);
+              await providerStorage.setProviderValue(`${author}:${providerValue}:${key}`, data);
               value = true;
             } else if (message.method === 'storage.remove') {
               const key = validateStorageKey(message.payload?.key);
-              await providerStorage.removeProviderValue(`${author}:${value}:${key}`);
+              await providerStorage.removeProviderValue(`${author}:${providerValue}:${key}`);
               value = true;
             } else {
               throw new Error('Provider requested an unsupported host operation.');

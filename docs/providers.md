@@ -57,7 +57,9 @@ Provider modules execute in a fresh opaque-origin iframe with scripts enabled bu
 
 The only host APIs exposed are:
 
-- `api.request(url, options)`: HTTPS GET through NepoFlix's server proxy. The hostname must be declared in `permissions.hosts` and also allowed by the deployment's `MEDIA_PROXY_ALLOWED_HOSTS` configuration.
+- `api.request(url, options)`: HTTPS GET through NepoFlix's server proxy. The hostname must be declared in `permissions.hosts`, explicitly approved by the user for that installed provider, and also allowed by the deployment's `MEDIA_PROXY_ALLOWED_HOSTS` configuration.
+
+Declared network permissions are not automatically trusted. New installs start with no approved hosts. The app must obtain explicit user approval through `providerManager.approveHostPermissions(author, value, hosts)` before a provider can make network requests.
 - `api.storage.get(key)`, `api.storage.set(key, value)`, `api.storage.remove(key)`: provider-scoped IndexedDB values.
 - `api.log(level, message)`: limited diagnostic messages.
 

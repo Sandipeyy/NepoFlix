@@ -164,12 +164,12 @@ export const providerManager = {
     const modules = await downloadModules(provider);
     const key = providerKey(author, value);
     await providerStorage.saveModules(key, {
-      provider: { ...provider, installedAt: Date.now(), enabled: true },
+      provider: { ...provider, installedAt: Date.now(), enabled: true, approvedHosts: [] },
       modules,
     });
 
     const installed = state.installed.filter(item => !(item.source.author === author && item.value === value));
-    installed.push({ ...provider, installedAt: Date.now(), enabled: true, availableVersion: provider.version, updateAvailable: false });
+    installed.push({ ...provider, installedAt: Date.now(), enabled: true, approvedHosts: [], availableVersion: provider.version, updateAvailable: false });
     providerStorage.saveState({ ...state, installed });
     return installed[installed.length - 1];
   },
@@ -185,6 +185,24 @@ export const providerManager = {
   async getInstalledModules(author, value) {
     const record = await providerStorage.getModules(providerKey(author, value));
     return record?.modules || null;
+  },
+
+  approveHostPermissions(author, value, hosts) {
+    if (!Array.isArray(hosts)) throw new Error('Approved provider hosts must be an array.');
+    const state = providerStorage.getState();
+    const installed = state.installed.map(item => {
+      if (item.source.author !== author || item.value !== value) return item;
+      const declared = item.permissions?.hosts || [];
+      const approved = [...new Set(hosts)];
+      if (approved.some(host => !declared.includes(host))) {
+        throw new Error('A provider can only receive permissions declared in its manifest.');
+      }
+      return { ...item, approvedHosts: approved };
+    });
+    const provider = installed.find(item => item.source.author === author && item.value === value);
+    if (!provider) throw new Error('Provider is not installed.');
+    providerStorage.saveState({ ...state, installed });
+    return provider;
   },
 
   setEnabled(author, value, enabled) {

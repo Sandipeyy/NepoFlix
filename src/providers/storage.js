@@ -85,7 +85,7 @@ export const providerStorage = {
       const request = store.getAllKeys();
       request.onsuccess = () => {
         for (const id of request.result) {
-          if (String(id).startsWith(`${key}: `.trim())) store.delete(id);
+          if (String(id).startsWith(`${key}:`)) store.delete(id);
         }
       };
       return request;
