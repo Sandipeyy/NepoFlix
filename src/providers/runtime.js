@@ -156,7 +156,7 @@ async function requestThroughProxy(request, provider) {
   try {
     const response = await fetch('/api/proxy', {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, method: 'GET', headers }),
       signal: controller.signal,

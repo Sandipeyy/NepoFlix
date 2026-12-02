@@ -162,14 +162,16 @@ export const providerManager = {
     if (provider.disabled) throw new Error('This provider is disabled by its publisher.');
 
     const modules = await downloadModules(provider);
+    const previous = state.installed.find(item => item.source.author === author && item.value === value);
+    const approvedHosts = (previous?.approvedHosts || []).filter(host => provider.permissions.hosts.includes(host));
     const key = providerKey(author, value);
     await providerStorage.saveModules(key, {
-      provider: { ...provider, installedAt: Date.now(), enabled: true, approvedHosts: [] },
+      provider: { ...provider, installedAt: Date.now(), enabled: previous?.enabled ?? true, approvedHosts },
       modules,
     });
 
     const installed = state.installed.filter(item => !(item.source.author === author && item.value === value));
-    installed.push({ ...provider, installedAt: Date.now(), enabled: true, approvedHosts: [], availableVersion: provider.version, updateAvailable: false });
+    installed.push({ ...provider, installedAt: Date.now(), enabled: previous?.enabled ?? true, approvedHosts, availableVersion: provider.version, updateAvailable: false });
     providerStorage.saveState({ ...state, installed });
     return installed[installed.length - 1];
   },
