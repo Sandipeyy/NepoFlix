@@ -7,7 +7,7 @@ tmdbid = "911430"
 type = "movie"
 source = "UpCloud"
 
-tmdb_url = f"https://api.themoviedb.org/3/{type}/{tmdbid}?api_key={os.environ["TMDB_API_KEY"]}"
+tmdb_url = f"https://api.themoviedb.org/3/{type}/{tmdbid}?api_key={os.environ['TMDB_API_KEY']}"
 
 tmdb_response = requests.get(tmdb_url)
 tmdb_data = tmdb_response.json()
