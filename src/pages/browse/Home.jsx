@@ -10,7 +10,7 @@ import {
   toggleWatchlist,
   getContinueWatchingCards,
 } from '../../utils.jsx';
-import { Play, ThumbsUp, Plus, Info, Search, ChevronRight, X as XIcon } from 'lucide-react';
+import { Play, ThumbsUp, Plus, Info, Search, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '../../components/Header.jsx';
 import Footer from '../../components/Footer.jsx';
@@ -316,14 +316,6 @@ const Home = () => {
 
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
 
-  // Popup state
-  const [isPopupOpen, setIsPopupOpen] = useState(true);
-  const [dontShow, setDontShow] = useState(false);
-
-  const handlePopupClose = () => {
-    setIsPopupOpen(false);
-  };
-
   const handleQuickSearchOpen = () => setIsQuickSearchOpen(true);
 
   useEffect(() => {
@@ -435,40 +427,6 @@ const Home = () => {
         isOpen={isQuickSearchOpen}
         onOpenChange={setIsQuickSearchOpen}
       />
-
-      {isPopupOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70">
-          <div className="relative w-full max-w-md mb-4 rounded-2xl bg-neutral-900 text-white p-6 text-center">
-            <button onClick={handlePopupClose} className="absolute top-3 right-3">
-              <XIcon size={20} />
-            </button>
-
-            <h3 className="text-xl font-semibold mb-2">Better on App</h3>
-
-            <p className="text-sm text-white/60 mb-4">
-              HD • No Ads • Faster Streaming
-            </p>
-
-            <a
-              href="https://nepoflix.micorp.pro/download"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full py-3 rounded-xl bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold"
-            >
-              Download Now
-            </a>
-
-            <label className="mt-4 flex justify-center gap-2 text-xs text-white/50">
-              <input
-                type="checkbox"
-                checked={dontShow}
-                onChange={(e) => setDontShow(e.target.checked)}
-              />
-              Don’t show again
-            </label>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
