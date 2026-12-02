@@ -178,6 +178,10 @@ export const providerManager = {
     return this.installProvider(author, value);
   },
 
+  getInstalledProvider(author, value) {
+    return providerStorage.getState().installed.find(item => item.source.author === author && item.value === value) || null;
+  },
+
   async getInstalledModules(author, value) {
     const record = await providerStorage.getModules(providerKey(author, value));
     return record?.modules || null;

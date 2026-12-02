@@ -1,7 +1,8 @@
 const STORAGE_KEY = 'nepoflix.providers.v1';
 const DATABASE_NAME = 'nepoflix-provider-store';
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const MODULE_STORE = 'modules';
+const DATA_STORE = 'provider-data';
 
 function readState() {
   try {
@@ -24,7 +25,7 @@ function writeState(state) {
 
 function openDatabase() {
   if (!('indexedDB' in window)) {
-    return Promise.reject(new Error('This browser does not support secure provider module storage.'));
+    return Promise.reject(new Error('This browser does not support provider storage.'));
   }
 
   return new Promise((resolve, reject) => {
@@ -34,6 +35,9 @@ function openDatabase() {
       if (!db.objectStoreNames.contains(MODULE_STORE)) {
         db.createObjectStore(MODULE_STORE, { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains(DATA_STORE)) {
+        db.createObjectStore(DATA_STORE, { keyPath: 'id' });
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('Unable to open provider storage.'));
@@ -41,20 +45,20 @@ function openDatabase() {
   });
 }
 
-async function withStore(mode, operation) {
+async function withStore(storeName, mode, operation) {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const transaction = db.transaction(MODULE_STORE, mode);
-      const store = transaction.objectStore(MODULE_STORE);
-      let result;
+      const transaction = db.transaction(storeName, mode);
+      const store = transaction.objectStore(storeName);
+      let request;
       try {
-        result = operation(store);
+        request = operation(store);
       } catch (error) {
         reject(error);
         return;
       }
-      transaction.oncomplete = () => resolve(result?.result);
+      transaction.oncomplete = () => resolve(request?.result);
       transaction.onerror = () => reject(transaction.error || new Error('Provider storage transaction failed.'));
       transaction.onabort = () => reject(transaction.error || new Error('Provider storage transaction was aborted.'));
     });
@@ -68,14 +72,36 @@ export const providerStorage = {
   saveState: writeState,
 
   async saveModules(key, record) {
-    await withStore('readwrite', store => store.put({ id: key, ...record }));
+    await withStore(MODULE_STORE, 'readwrite', store => store.put({ id: key, ...record }));
   },
 
   async getModules(key) {
-    return withStore('readonly', store => store.get(key));
+    return withStore(MODULE_STORE, 'readonly', store => store.get(key));
   },
 
   async deleteModules(key) {
-    await withStore('readwrite', store => store.delete(key));
+    await withStore(MODULE_STORE, 'readwrite', store => store.delete(key));
+    await withStore(DATA_STORE, 'readwrite', store => {
+      const request = store.getAllKeys();
+      request.onsuccess = () => {
+        for (const id of request.result) {
+          if (String(id).startsWith(`${key}: `.trim())) store.delete(id);
+        }
+      };
+      return request;
+    });
+  },
+
+  async getProviderValue(key) {
+    const record = await withStore(DATA_STORE, 'readonly', store => store.get(key));
+    return record?.value ?? null;
+  },
+
+  async setProviderValue(key, value) {
+    await withStore(DATA_STORE, 'readwrite', store => store.put({ id: key, value }));
+  },
+
+  async removeProviderValue(key) {
+    await withStore(DATA_STORE, 'readwrite', store => store.delete(key));
   },
 };

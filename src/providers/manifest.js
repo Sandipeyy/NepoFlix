@@ -1,5 +1,17 @@
 const PROVIDER_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 const MAX_PROVIDERS = 200;
+const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/;
+
+function validateHostPermission(value, providerId) {
+  if (typeof value !== 'string' || value.length > 253) {
+    throw new Error(`Provider ${providerId} has an invalid network permission.`);
+  }
+  const host = value.toLowerCase().replace(/^\*\./, '');
+  if (!HOSTNAME.test(host) || host === 'localhost' || host.endsWith('.local')) {
+    throw new Error(`Provider ${providerId} has an invalid network host: ${value}.`);
+  }
+  return value.toLowerCase();
+}
 
 export function validateProviderManifest(payload, source) {
   if (!Array.isArray(payload)) {
@@ -47,6 +59,12 @@ export function validateProviderManifest(payload, source) {
       }
     }
 
+    const rawHosts = Array.isArray(item.permissions?.hosts) ? item.permissions.hosts : [];
+    if (rawHosts.length > 30) {
+      throw new Error(`Provider ${value} declares too many network permissions.`);
+    }
+    const hosts = [...new Set(rawHosts.map(host => validateHostPermission(host, value)))];
+
     let icon = '';
     if (typeof item.icon === 'string' && item.icon.trim()) {
       try {
@@ -66,6 +84,7 @@ export function validateProviderManifest(payload, source) {
       hasSettings: item.hasSettings === true,
       disabled: item.disabled === true,
       adult: item.adult === true,
+      permissions: { hosts },
       ...(path ? { path } : {}),
       source: { author: source.author, url: source.url },
       installed: false,
