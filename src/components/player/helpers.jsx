@@ -163,23 +163,38 @@ export const initializeVideo = async (videoUrl, videoRef, hlsRef, setError, setA
 
         hlsRef.current = hls;
 
+        let networkRecoveryAttempts = 0;
+        let mediaRecoveryAttempts = 0;
+
         hls.on(Hls.Events.ERROR, (_evt, data) => {
           console.error('HLS Error:', data);
-          if (data.fatal) {
-            switch (data.type) {
-              case Hls.ErrorTypes.NETWORK_ERROR:
-                hls.startLoad(); // retry network
-                break;
-              case Hls.ErrorTypes.MEDIA_ERROR:
-                hls.recoverMediaError();
-                break;
-              default:
-                setError('Fatal error occurred during video playback');
-                hls.destroy();
-                hlsRef.current = null;
-                break;
-            }
+          if (!data.fatal) return;
+
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRecoveryAttempts < 3) {
+            networkRecoveryAttempts += 1;
+            hls.startLoad();
+            return;
           }
+
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveryAttempts < 2) {
+            mediaRecoveryAttempts += 1;
+            hls.recoverMediaError();
+            return;
+          }
+
+          const message = data.type === Hls.ErrorTypes.NETWORK_ERROR
+            ? 'The stream could not be loaded. Check the source or try another stream.'
+            : data.type === Hls.ErrorTypes.MEDIA_ERROR
+              ? 'This stream contains media that the player could not recover.'
+              : 'This stream format or source is not supported by the player.';
+
+          setError(message);
+          hls.destroy();
+          if (hlsRef.current === hls) hlsRef.current = null;
+        });
+
+        hls.on(Hls.Events.FRAG_LOADED, () => {
+          networkRecoveryAttempts = 0;
         });
 
         // Extract quality levels from manifest

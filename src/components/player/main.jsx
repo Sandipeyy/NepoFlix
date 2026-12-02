@@ -327,11 +327,6 @@ const VideoPlayer = ({
   useEffect(() => {
     if (!videoRef.current) return;
 
-    // Only load native tracks on mobile devices
-    if (!isMobileDevice()) {
-      return;
-    }
-
     const video = videoRef.current;
 
     // Remove existing subtitle tracks
@@ -346,7 +341,7 @@ const VideoPlayer = ({
       track.srclang = selectedSubtitle.language || 'en';
       track.default = true;
 
-      if (selectedSubtitle.url.includes('.srt') || selectedSubtitle.format === 'srt') {
+      if (/\.srt(?:$|\?)/i.test(selectedSubtitle.url) || selectedSubtitle.format === 'srt') {
         convertSRTToVTTBlob(selectedSubtitle.url)
           .then((vttBlob) => {
             if (vttBlob) {
