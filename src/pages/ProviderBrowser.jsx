@@ -301,6 +301,19 @@ const ProviderBrowser = () => {
               <>
                 {(details?.image || selectedPost.image) && <img src={details?.image || selectedPost.image} alt="" className="mb-5 max-h-64 w-full rounded-xl object-cover" />}
                 <p className="whitespace-pre-line text-sm leading-6 text-zinc-300">{details?.synopsis || details?.description || selectedPost.synopsis || 'No description provided by this source.'}</p>
+                {(details?.rightsNotice || details?.sourceUrl || details?.licenseUrl) && (
+                  <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    {details.rightsNotice && <p className="text-xs leading-5 text-zinc-400">{details.rightsNotice}</p>}
+                    <div className="mt-3 flex flex-wrap gap-4 text-xs">
+                      {typeof details.sourceUrl === 'string' && /^https:\/\//i.test(details.sourceUrl) && (
+                        <a href={details.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-zinc-200 underline underline-offset-4 hover:text-white">View original source</a>
+                      )}
+                      {typeof details.licenseUrl === 'string' && /^https:\/\//i.test(details.licenseUrl) && (
+                        <a href={details.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-zinc-200 underline underline-offset-4 hover:text-white">View uploader licence</a>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="mt-6 space-y-3">
                   {directLinks.map((item, index) => (
                     <div key={`${item.link}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
