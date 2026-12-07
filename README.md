@@ -11,7 +11,17 @@
 **🎬 All your entertainment. One platform. Free forever.**  
 
 [![GitHub Stars](https://img.shields.io/github/stars/Sandipeyy/NepoFlix?color=%23A855F7&logo=github&style=for-the-badge)](https://github.com/Sandipeyy/NepoFlix/stargazers)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-ACTIVE-brightgreen?style=for-the-badge)
+
+---
+
+> **NepoFlix has been discontinued.**
+> 
+>This project is no longer actively maintained or developed. No further updates, bug fixes, or new features are planned.
+>The repository is preserved for reference. Previously deployed services may remain accessible, but their availability and security are not guaranteed.
+>Legacy software notice: NepoFlix no longer receives security updates. Use the old application and its deployed services at your own risk.
+> 
+> **Thank you to everyone who supported NepoFlix!**
 
 ---
 
@@ -20,7 +30,7 @@
 > **NepoFlix** is your go-to platform for movies, TV shows, and anime — anytime, anywhere.  
 > Enjoy fast streaming, a mobile-friendly interface, and multiple backup sources — **no sign-ups, no subscriptions, no hassle.**
 
-🌐 **[Visit Website](https://nepoflix.micorp.pro/)**  
+🌐 **[Visit Website](https://nepoflix.vercel.app)**  
 📧 **[Contact Us](mailto:nepoflix.contact@gmail.com)**
 
 ---
@@ -76,7 +86,7 @@ You are free to use, modify, and share it — but you **must** also give credit 
 ## 👨‍💻 Author
 **Sandip Gurung**  
 - GitHub: [Sandipeyy](https://github.com/Sandipeyy)  
-- Instagram: [sandip.gg_](https://instagram.com/sandip.gg_)
+- Instagram: [sand1p.gg](https://instagram.com/sand1p.gg)
 
 ---
 
